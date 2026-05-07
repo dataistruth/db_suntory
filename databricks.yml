@@ -1,0 +1,129 @@
+# =============================================================================
+# databricks.yml — suntory_db Databricks Asset Bundle (DAB) root config
+# =============================================================================
+
+bundle:
+  name: suntory_db
+
+# ---------------------------------------------------------------------------
+# Variable declarations — defaults point to dev, overridden per target below
+# NOTE: `workspace` is NOT a variable — it is a top-level DAB block (see below)
+# ---------------------------------------------------------------------------
+variables:
+
+  catalog:
+    description: "Unity Catalog name for this environment"
+    default: dev_db
+  env:
+    description: Deployment environment
+    default: prod
+
+  bronze_schema:
+    description: "Bronze layer schema name"
+    default: bronze
+
+  silver_schema:
+    description: "Silver layer schema name"
+    default: silver
+
+  gold_schema:
+    description: "Gold layer schema name"
+    default: gold
+
+  bronze_volume_path:
+    description: "Full UC volume path for raw ingestion landing zone under bronze"
+    default: /Volumes/suntory_dev_db/bronze/raw_landing
+
+  libs_volume:
+    description: "Full UC volume path for library and wheels"
+    default: /Volumes/dev_db/bronze/libs
+
+
+# ---------------------------------------------------------------------------
+# Workspace
+# root_path: pins ALL targets to a single fixed deployment location so that
+#   deploys from different machines/CI runners don't create duplicate copies.
+#   Uses your principal email + bundle name + target name as the unique key.
+# host: overridden per target below — do NOT set a default host here,
+#   otherwise dev deploys can accidentally hit the wrong workspace.
+# ---------------------------------------------------------------------------
+workspace:
+  root_path: /Workspace/Users/msingh.chicago26@protonmail.com/.bundle/${bundle.name}/${bundle.target}
+
+# ---------------------------------------------------------------------------
+# Resource imports
+# Globs pull in all YAMLs under each folder — no need to list files one by one
+# ---------------------------------------------------------------------------
+include:
+  - resources/jobs/*.yml
+  - resources/jobs/*/*.yml
+  - resources/pipelines/*/*.yml
+  - resources/jobs/silver/*.yml
+  - resources/pipelines/*.yml
+  - resources/pipelines/silver/*.yml
+  - resources/schema/*.yml
+
+# ---------------------------------------------------------------------------
+# Artifact — common_utils wheel built via Poetry
+# path: relative to databricks.yml, pointing to the sibling library folder
+# ---------------------------------------------------------------------------
+artifacts:
+  common_utils_lib:
+    type: whl
+    path: ../common_utils
+    build: poetry build
+
+# ---------------------------------------------------------------------------
+# Sync — which local paths get uploaded to workspace.root_path on deploy
+# ---------------------------------------------------------------------------
+sync:
+  paths:
+    - src
+    - config
+    - resources
+
+# ---------------------------------------------------------------------------
+# Targets — dev / qa / prod
+# ---------------------------------------------------------------------------
+targets:
+
+  # --------------------------------------------------------------------------
+  dev:
+    mode: development       # auto-prefixes resource names with [dev <username>]
+    default: true
+    workspace:
+      host: https://<dev-workspace>.azuredatabricks.net
+    variables:
+      catalog:             dev_db
+      bronze_schema:       bronze
+      silver_schema:       silver
+      gold_schema:         gold
+      bronze_volume_path:  /Volumes/suntory_dev_db/bronze/raw_landing
+
+  # --------------------------------------------------------------------------
+  qa:
+    mode: development
+    workspace:
+      host: https://dbc-299ee01f-ed60.cloud.databricks.com/
+      root_path: /Workspace/Users/msingh.chicago26@protonmail.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog:             qa_db
+      bronze_schema:       bronze
+      silver_schema:       silver
+      gold_schema:         gold
+      bronze_volume_path:  /Volumes/suntory_qa_db/bronze/raw_landing
+
+  # --------------------------------------------------------------------------
+  prod:
+    mode: production        # enforces run_as, removes [dev] prefix
+    workspace:
+      host: https://dbc-299ee01f-ed60.cloud.databricks.com/
+      root_path: /Workspace/Shared/suntory_db/prod
+    variables:
+      catalog:             prod_db
+      env :  prod
+      bronze_schema:       bronze
+      silver_schema:       silver
+      gold_schema:         gold
+      bronze_volume_path:  /Volumes/prod_db/bronze/raw_landing
+      libs_volume:         /Volumes/prod_db/bronze/libs

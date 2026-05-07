@@ -1,0 +1,25 @@
+[
+  {
+    "table_nm": "raw_market_performance",
+    "is_active": true
+  },
+  {
+    "table_nm": "raw_distribution_channels",
+    "is_active": true
+  },
+  {
+    "table_nm": "raw_customers",
+    "location": "/Users/mukesh.singh/spark/ai_db/data/raw/member_raw",
+    "is_active": true
+  },
+  {
+    "table_nm": "raw_products",
+    "location": "/Users/mukesh.singh/spark/ai_db/data/raw/plan_raw",
+    "is_active": true
+  },
+   {
+    "table_nm": "raw_sales_orders",
+    "location": "/Users/mukesh.singh/spark/ai_db/data/raw/prescriber_raw",
+    "is_active": true
+  }
+]
